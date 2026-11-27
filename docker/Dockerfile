@@ -134,15 +134,20 @@ RUN go install github.com/boyter/scc/v3@latest
 
 # Install HarnessMinimizer and its patched reduction engine separately from
 # FuzzAgent's project environment, which is synchronized when the agent starts.
-ARG HARNESSMINIMIZER_REF=fc03c2e3a326d6f55ee03a2300685197583b5295
+# docker/build.sh resolves daily-test to an exact commit before every build.
+# Changing this argument invalidates the checkout cache when the branch advances.
+ARG HARNESSMINIMIZER_REF
 ARG HARNESSMINIMIZER_BUILD_JOBS=2
-RUN git init /opt/HarnessMinimizer && \
+RUN printf '%s' "$HARNESSMINIMIZER_REF" | grep -Eq '^[0-9a-f]{40}$' && \
+    git init /opt/HarnessMinimizer && \
     git -C /opt/HarnessMinimizer remote add origin https://github.com/FuzzAnything/HarnessMinimizer.git && \
     git -C /opt/HarnessMinimizer fetch --depth 1 --no-tags origin "$HARNESSMINIMIZER_REF" && \
     git -C /opt/HarnessMinimizer checkout --detach FETCH_HEAD && \
+    test "$(git -C /opt/HarnessMinimizer rev-parse HEAD)" = "$HARNESSMINIMIZER_REF" && \
     uv sync --project /opt/HarnessMinimizer --frozen && \
     /opt/HarnessMinimizer/.venv/bin/python /opt/HarnessMinimizer/tools/treereduce/install.py --jobs "$HARNESSMINIMIZER_BUILD_JOBS" && \
     /opt/HarnessMinimizer/.tools/bin/treereduce-c --harnessminimizer-supervisor-version
+LABEL org.fuzzanything.harnessminimizer.commit=$HARNESSMINIMIZER_REF
 ENV HARNESSMINIMIZER_PYTHON="/opt/HarnessMinimizer/.venv/bin/python" \
     HARNESSMINIMIZER_TREEREDUCE="/opt/HarnessMinimizer/.tools/bin/treereduce-c"
 

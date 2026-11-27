@@ -79,8 +79,8 @@ if ! docker compose version >/dev/null 2>&1; then
     exit 1
 fi
 if ! docker image inspect fuzzagent >/dev/null 2>&1; then
-    printf 'The local fuzzagent image was not found. Build it first with:\n  %sdocker buildx build -t fuzzagent -f %s%s %s\n' \
-        "$RED" "$(color_path "$ROOT_DIR/docker/Dockerfile")" "$RED" "$(color_path "$ROOT_DIR")" >&2
+    printf 'The local fuzzagent image was not found. Build it first with:\n  %s\n' \
+        "$(color_command "bash \"$ROOT_DIR/docker/build.sh\"")" >&2
     exit 1
 fi
 

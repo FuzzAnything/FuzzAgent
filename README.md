@@ -53,7 +53,7 @@ Tested on **Ubuntu 24.04 LTS**, using Docker and an OpenAI-compatible LLM endpoi
 Install Docker Engine and the Docker Compose plugin using the [official guide](https://docs.docker.com/engine/install/ubuntu/), then build the image:
 
 ```bash
-docker buildx build -t fuzzagent -f docker/Dockerfile .
+./docker/build.sh
 ```
 
 ### 2. Configure your LLM
