@@ -75,7 +75,12 @@ RUN git clone https://chromium.googlesource.com/chromium/src/tools/code_coverage
     mv static/ /usr/local/bin/
 
 # Install Rust and casr
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
+# Download first so a failed request cannot produce a successful empty-shell layer.
+RUN curl --proto '=https' --tlsv1.2 -sSfL --retry 3 https://sh.rustup.rs -o /tmp/rustup-init.sh && \
+    sh /tmp/rustup-init.sh -y && \
+    rm /tmp/rustup-init.sh && \
+    /root/.cargo/bin/rustc --version && \
+    /root/.cargo/bin/cargo --version && \
     echo 'source $HOME/.cargo/env' >> ~/.bashrc
 ENV PATH="/root/.cargo/bin:${PATH}"
 RUN cargo install -F dojo casr
@@ -110,11 +115,11 @@ ENV DEBIAN_FRONTEND=dialog
 # For easy debug (tmux and pwndbg)
 RUN cd /root && git clone --single-branch https://github.com/gpakosz/.tmux.git && \
     ln -s -f .tmux/.tmux.conf && \
-    cp .tmux/.tmux.conf.local . && \
-    git clone https://github.com/pwndbg/pwndbg.git /tmp/pwndbg && \
-    cd /tmp/pwndbg && \
-    git submodule update --init --recursive && \
-    ./setup.sh
+    cp .tmux/.tmux.conf.local .
+
+RUN git clone https://github.com/pwndbg/pwndbg.git /tmp/pwndbg
+RUN git -C /tmp/pwndbg submodule update --init --recursive
+RUN cd /tmp/pwndbg && ./setup.sh
 
 
 # Install later dependencies
